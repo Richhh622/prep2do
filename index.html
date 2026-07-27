@@ -260,7 +260,7 @@ const CLOUD_NAME="dpkyohsbc", UPLOAD_PRESET="my_lists_upload";
 
 let user=null, lists=[], currentList=null, activeStoreIdx=0;
 let modal=null, modalData={};
-let menuOpen=false, themeModal=false;
+let menuOpen=false;
 let toast=null, toastT=null;
 let unsubLists=null, imgUploading=false;
 let lang=localStorage.getItem("lang")||"zh";
@@ -352,11 +352,9 @@ const t=()=>T[lang];
 const CVALS=["KRW","JPY","USD","EUR","CNY"];
 const CSYM={KRW:"₩",JPY:"¥",USD:"$",EUR:"€",CNY:"¥"};
 const EMOJIS=["🛒","🇰🇷","🇯🇵","🇹🇼","🇺🇸","🛍️","💄","💊","🏕️","🎄","🎓","🏠","🐶","🍰","☕","✈️","🏖️","🎁","📦","🏋️","📚","🌏","🎀","🧴","🧸","🎮"];
-const THEMES=["#F5F1EA","#FBDCE7","#2F7F4C","#B4DDDA","#C5FFFE","#D4C4DB","#AC91C4","#D3D3D4","#808080","#FFFFFF"];
+// Themes removed - only day/night mode
 
-const userTheme=()=>localStorage.getItem("theme")||"#F5F1EA";
-function applyTheme(c){document.documentElement.style.setProperty("--bg",c);}
-const setTheme=c=>{localStorage.setItem("theme",c);applyTheme(c);};
+function applyTheme(){document.documentElement.style.setProperty("--bg","#F5F1EA");}
 const toggleDark=()=>{darkMode=!darkMode;localStorage.setItem("dark",darkMode?"1":"0");document.body.classList.toggle("dark",darkMode);menuOpen=false;render();};
 const toggleLang=()=>{lang=lang==="zh"?"en":"zh";localStorage.setItem("lang",lang);render();};
 
@@ -393,7 +391,7 @@ const LOGO_SVG=`<svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmln
 
 function render(){
   document.body.classList.toggle("dark",darkMode);
-  applyTheme(userTheme());
+  if(!darkMode)applyTheme();
   const root=document.getElementById("root");
   if(!user){root.innerHTML=renderLogin();bindLogin();return;}
   if(!currentList){root.innerHTML=renderHome();bindHome();return;}
@@ -444,7 +442,7 @@ function headerEl(){
     <div class="header-logo">${LOGO_SVG}<div class="header-title">${t().appName}</div></div>
     <div class="header-right">
       <button class="lang-btn" id="lang-btn">${lang==="zh"?"EN":"中文"}</button>
-      <button class="icon-btn" id="theme-open-btn">🎨</button>
+      
       ${av}
     </div>
   </div>
@@ -474,7 +472,7 @@ function renderHome(){
   </div>
   <button class="fab right" id="fab-home">＋</button>
   ${menuOpen?renderUserMenu():""}
-  ${themeModal?renderThemeModal():""}
+  
   ${modal?renderModal():""}
   ${moreMenu?renderMoreMenu():""}
   ${toast?`<div class="toast">${toast}</div>`:""}`;
@@ -514,16 +512,26 @@ function renderUserMenu(){
     <div class="user-menu-item danger" id="logout-btn">登出</div>
   </div>`;
 }
+
+
 function renderThemeModal(){
-  const row1=THEMES.slice(0,5),row2=THEMES.slice(5);
-  const dot=c=>`<div class="theme-dot ${userTheme()===c?'sel':''}" style="background:${c};${c==="#FFFFFF"||c==="#C5FFFE"?'border-color:#ddd;':''}" data-color="${c}"></div>`;
-  return `<div class="modal-bg" id="theme-modal-bg"><div class="modal">
-    <div class="modal-handle"></div>
-    <div class="modal-title">🎨 ${t().theme}</div>
-    <div class="theme-row">${row1.map(dot).join("")}</div>
-    <div class="theme-row" style="margin-bottom:20px">${row2.map(dot).join("")}</div>
-    <div class="modal-btns"><button class="modal-cancel" id="theme-close">${t().close}</button></div>
-  </div></div>`;
+  const lb=!darkMode?'2px solid var(--ink)':'2px solid var(--border)';
+  const db=darkMode?'2px solid rgba(255,255,255,0.5)':'2px solid var(--border)';
+  return '<div class="modal-bg" id="theme-modal-bg"><div class="modal">'
+    +'<div class="modal-handle"></div>'
+    +'<div class="modal-title">'+t().theme+'</div>'
+    +'<div style="display:flex;gap:12px;margin-bottom:24px;">'
+      +'<div data-themeopt="light" style="flex:1;padding:18px;border-radius:16px;border:'+lb+';background:#F5F1EA;cursor:pointer;text-align:center;">'
+        +'<div style="font-size:28px;margin-bottom:6px;">&#9728;&#65039;</div>'
+        +'<div style="font-size:13px;font-weight:700;color:#1C1C1E;">'+t().lightMode+'</div>'
+      +'</div>'
+      +'<div data-themeopt="dark" style="flex:1;padding:18px;border-radius:16px;border:'+db+';background:#1C1C1E;cursor:pointer;text-align:center;">'
+        +'<div style="font-size:28px;margin-bottom:6px;">&#127769;</div>'
+        +'<div style="font-size:13px;font-weight:700;color:#F5F1EA;">'+t().darkMode+'</div>'
+      +'</div>'
+    +'</div>'
+    +'<div class="modal-btns"><button class="modal-cancel" id="theme-close">'+t().close+'</button></div>'
+    +'</div></div>';
 }
 
 function renderDetail(){
@@ -621,7 +629,7 @@ function renderDetail(){
   </div>
 
   <button class="fab right" id="fab-detail">＋</button>
-  ${themeModal?renderThemeModal():""}
+  
   ${modal?renderModal():""}
   ${moreMenu?renderMoreMenu():""}
   ${toast?`<div class="toast">${toast}</div>`:""}`;
@@ -750,14 +758,20 @@ function bindCommon(){
     if(item&&item.action){moreMenu=null;item.action();}
   });
   if(menuOpen){
-    const _el60366=document.getElementById("dark-toggle-btn");if(_el60366)_el60366.onclick=()=>toggleDark();
-    const _el86629=document.getElementById("logout-btn");if(_el86629)_el86629.onclick=()=>{signOut(auth);menuOpen=false;};
+    const dtb=document.getElementById("dark-toggle-btn");if(dtb)dtb.onclick=()=>toggleDark();
+    const lob=document.getElementById("logout-btn");if(lob)lob.onclick=()=>{signOut(auth);menuOpen=false;};
     setTimeout(()=>{document.onclick=e=>{if(!document.getElementById("u-menu")?.contains(e.target)){menuOpen=false;render();document.onclick=null;}};},0);
   }
   if(themeModal){
-    const _el27487=document.getElementById("theme-modal-bg");if(_el27487)_el27487.onclick=e=>{if(e.target.id==="theme-modal-bg"){themeModal=false;render();}};
-    const _el54078=document.getElementById("theme-close");if(_el54078)_el54078.onclick=()=>{themeModal=false;render();};
-    document.querySelectorAll(".theme-dot").forEach(el=>el.onclick=()=>{setTheme(el.dataset.color);render();});
+    const tmbg=document.getElementById("theme-modal-bg");
+    if(tmbg)tmbg.onclick=e=>{if(e.target.id==="theme-modal-bg"){themeModal=false;render();}};
+    const tc=document.getElementById("theme-close");
+    if(tc)tc.onclick=()=>{themeModal=false;render();};
+    document.querySelectorAll("[data-themeopt]").forEach(el=>el.onclick=()=>{
+      if(el.dataset.themeopt==="dark"&&!darkMode)toggleDark();
+      else if(el.dataset.themeopt==="light"&&darkMode)toggleDark();
+      else{themeModal=false;render();}
+    });
   }
 }
 
@@ -791,7 +805,6 @@ function bindHome(){
 function bindDetail(){
   document.getElementById("back-btn").onclick=()=>{currentList=null;activeStoreIdx=0;modal=null;moreMenu=null;activeTag=null;searchQ="";render();};
   document.getElementById("lang-btn").onclick=toggleLang;
-  document.getElementById("theme-open-btn").onclick=e=>{e.stopPropagation();themeModal=!themeModal;render();};
   const av=document.getElementById("av-btn");
   if(av)av.onclick=e=>{e.stopPropagation();menuOpen=!menuOpen;render();};
 
