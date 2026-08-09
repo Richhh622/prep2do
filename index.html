@@ -243,7 +243,8 @@ input,select,textarea{font-family:inherit;}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged,
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
+  getRedirectResult, signOut, onAuthStateChanged,
   createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { getFirestore, collection, doc, addDoc, getDoc, updateDoc, deleteDoc,
@@ -419,7 +420,19 @@ function renderLogin(){
   </div></div>`;
 }
 function bindLogin(){
-  document.getElementById("g-login").onclick=()=>{authErr="";signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>{authErr=e.message;render();});};
+  document.getElementById("g-login").onclick=async()=>{
+    authErr="";
+    try{
+      // Try popup first, fall back to redirect for Safari
+      await signInWithPopup(auth,new GoogleAuthProvider());
+    }catch(e){
+      if(e.code==="auth/popup-blocked"||e.code==="auth/popup-closed-by-user"||e.code==="auth/cancelled-popup-request"){
+        await signInWithRedirect(auth,new GoogleAuthProvider());
+      } else {
+        authErr=e.message;render();
+      }
+    }
+  };
   document.getElementById("auth-toggle-btn").onclick=()=>{authMode=authMode==="login"?"signup":"login";authErr="";render();};
   document.getElementById("email-auth-btn").onclick=async()=>{
     const email=document.getElementById("auth-email")?.value?.trim();
@@ -954,10 +967,9 @@ async function saveList(){
   try{await updateDoc(doc(db,"lists",currentList.id),{stores:currentList.stores||[],updatedAt:serverTimestamp()});}
   catch(e){
     const code=e.code||"unknown";
-    if(code.includes("permission"))showToast("權限錯誤 — Firebase Rules 需要更新");
-    else if(code.includes("unavailable")||code.includes("offline"))showToast("離線中，上線後自動同步");
-    else showToast("Error: "+code);
-    console.error("saveList:",e.code,e.message);
+    const msg=e.message||"";
+    showToast(code+": "+msg.substring(0,40));
+    console.error("saveList:",e);
   }
 }
 async function createList(){
@@ -1015,6 +1027,9 @@ function subLists(){
   });
 }
 function showToast(msg){toast=msg;if(toastT)clearTimeout(toastT);render();toastT=setTimeout(()=>{toast=null;render();},3000);}
+
+// Handle redirect result (Safari Google login)
+getRedirectResult(auth).catch(()=>{});
 
 onAuthStateChanged(auth,async u=>{
   user=u;authErr="";
