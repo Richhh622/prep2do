@@ -952,7 +952,13 @@ function bindModal(){
 async function saveList(){
   if(!currentList)return;
   try{await updateDoc(doc(db,"lists",currentList.id),{stores:currentList.stores||[],updatedAt:serverTimestamp()});}
-  catch{showToast(t().saveFail);}
+  catch(e){
+    const code=e.code||"unknown";
+    if(code.includes("permission"))showToast("權限錯誤 — Firebase Rules 需要更新");
+    else if(code.includes("unavailable")||code.includes("offline"))showToast("離線中，上線後自動同步");
+    else showToast("Error: "+code);
+    console.error("saveList:",e.code,e.message);
+  }
 }
 async function createList(){
   if(!modalData.name){showToast(t().enterListName);return;}
